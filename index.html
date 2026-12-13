@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>GuardKid Pin｜兒童安全定位別針－家長端 App</title>
+  <meta name="description" content="GuardKid Pin 兒童安全定位別針家長端互動原型：Google 地圖定位模擬、二段式警報系統、定位紀錄、別針裝置狀態與 110 報案安全卡。" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Global Emergency / Stage-1 Warning Banner -->
+  <div id="global-alert-banner" class="global-alert-banner hidden" role="alert" aria-live="assertive">
+    <div class="global-alert-inner">
+      <div class="global-alert-info">
+        <span class="pulse-dot-white" aria-hidden="true"></span>
+        <span id="global-alert-tag" class="global-alert-tag">二段式正式警報</span>
+        <span id="global-alert-text" class="global-alert-text">林小安觸發正式緊急警報</span>
+        <span id="global-alert-timer" class="global-alert-timer">00:00</span>
+      </div>
+      <div class="global-alert-actions">
+        <button type="button" class="btn-banner-light" data-goto="alert">立即查看</button>
+        <button type="button" id="banner-resolve-btn" class="btn-banner-outline">解除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <!-- Desktop Left Sidebar (Minimalist) -->
+    <aside class="sidebar" aria-label="桌面導覽列">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="36" height="36" rx="10" fill="url(#brandGrad)" />
+            <path d="M18 8C14.134 8 11 11.134 11 15C11 20.25 18 28 18 28C18 28 25 20.25 25 15C25 11.134 21.866 8 18 8Z" stroke="white" stroke-width="2.2"/>
+            <circle cx="18" cy="15" r="2.8" fill="white"/>
+            <defs>
+              <linearGradient id="brandGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#0F294A"/>
+                <stop offset="1" stop-color="#0EA5E9"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">GuardKid</span>
+          <span class="brand-sub">安全定位別針</span>
+        </div>
+      </div>
+
+      <div class="sidebar-profile-card">
+        <div class="avatar-ring">
+          <div id="sidebar-avatar" class="child-avatar-svg" aria-hidden="true"></div>
+          <span id="sidebar-status-dot" class="status-dot safe"></span>
+        </div>
+        <div class="sidebar-profile-meta">
+          <div class="sidebar-child-name">林小安 <span class="age-pill">8歲</span></div>
+          <div id="sidebar-child-state" class="sidebar-child-state">安全區域內</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-page="home">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </span>
+          <span class="nav-label">即時定位</span>
+        </button>
+
+        <button type="button" class="nav-item" data-page="history">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+          <span class="nav-label">定位紀錄</span>
+        </button>
+
+        <button type="button" class="nav-item nav-item-alert" data-page="alert">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </span>
+          <span class="nav-label">緊急警報</span>
+          <span id="sidebar-alert-badge" class="nav-badge hidden">!</span>
+        </button>
+
+        <button type="button" class="nav-item" data-page="device">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 9v3l2 2"/><path d="M12 2v3m0 14v3"/></svg>
+          </span>
+          <span class="nav-label">別針資訊</span>
+          <span id="sidebar-battery-badge" class="nav-pill-badge hidden">低電量</span>
+        </button>
+
+        <button type="button" class="nav-item" data-page="contacts">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </span>
+          <span class="nav-label">110 求助</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sim-mode-card">
+          <div class="sim-mode-header">
+            <span class="sim-dot"></span>
+            <span>專題展示模擬</span>
+          </div>
+          <p class="sim-mode-desc">定位別針、Google 地圖定位與二段式警報皆為模擬資料。</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="main-wrapper">
+      <!-- Minimalist Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="mobile-brand">
+            <div class="mobile-logo-mark" aria-hidden="true">
+              <svg viewBox="0 0 28 28" fill="none">
+                <rect width="28" height="28" rx="8" fill="#0F294A"/>
+                <path d="M14 6.5C10.9624 6.5 8.5 8.96243 8.5 12C8.5 16.125 14 21.5 14 21.5C14 21.5 19.5 16.125 19.5 12C19.5 8.96243 17.0376 6.5 14 6.5Z" stroke="white" stroke-width="2"/>
+                <circle cx="14" cy="12" r="2.2" fill="#38BDF8"/>
+              </svg>
+            </div>
+            <span class="mobile-app-title">GuardKid</span>
+          </div>
+          <div class="page-heading-group">
+            <h1 id="topbar-page-title" class="topbar-title">即時定位</h1>
+            <p id="topbar-page-subtitle" class="topbar-subtitle">兒童安全定位別針即時狀態</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" id="topbar-battery-chip" class="status-chip" title="前往別針資訊">
+            <svg class="chip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
+            <span id="topbar-battery-text">82%</span>
+          </button>
+          <button type="button" id="topbar-conn-chip" class="status-chip online" title="別針連線狀態">
+            <span class="conn-pulse"></span>
+            <span id="topbar-conn-text">4G 已連線</span>
+          </button>
+          <button type="button" id="topbar-notify-btn" class="icon-btn" aria-label="通知中心">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span id="notify-dot" class="notify-dot hidden"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Low Battery Global Warning Banner -->
+      <div id="low-battery-banner" class="low-battery-banner hidden" role="status">
+        <div class="low-battery-content">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span><strong>別針低電量：</strong>僅剩 <span id="low-battery-percent">15%</span>，請提醒更換或充電。</span>
+        </div>
+        <button type="button" class="btn-low-bat-action" data-goto="device">查看</button>
+      </div>
+
+      <main class="content-area">
+
+        <!-- ==================== PAGE 01: HOME / LIVE LOCATION ==================== -->
+        <section id="page-home" class="page-view active" aria-label="即時定位">
+          <!-- Minimalist Child Status Card -->
+          <div id="home-child-card" class="card child-hero-card">
+            <div class="child-hero-top">
+              <div class="child-avatar-lg-wrap">
+                <div id="home-child-avatar" class="child-avatar-lg"></div>
+                <span id="home-avatar-badge" class="avatar-status-badge safe">安全</span>
+              </div>
+
+              <div class="child-hero-info">
+                <div class="child-name-row">
+                  <h2>林小安</h2>
+                  <span id="home-status-pill" class="status-pill safe">
+                    <span class="pill-dot"></span>
+                    <span id="home-status-text">位於安全區域內</span>
+                  </span>
+                </div>
+                <p id="home-location-address" class="child-location-line">
+                  台北市大安區臥龍街129號（大安國小校區）
+                </p>
+                <div class="child-meta-pills">
+                  <span class="meta-pill">更新：<strong id="home-last-update">剛剛</strong></span>
+                  <span class="meta-pill">連線：<strong id="home-conn-status">4G + GPS 正常</strong></span>
+                  <span class="meta-pill">電量：<strong id="home-battery-value">82%</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="child-hero-actions">
+              <button type="button" id="btn-refresh-location" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span>更新定位</span>
+              </button>
+              <button type="button" id="btn-sim-move" class="btn btn-secondary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                <span>模擬移動</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Google Maps Simulation Card -->
+          <div class="card map-card">
+            <div class="map-card-header">
+              <div class="map-title-group">
+                <h3>Google 地圖即時定位</h3>
+                <span id="map-provider-tag" class="map-provider-tag">Google Maps 定位模擬</span>
+              </div>
+              <div class="map-toolbar">
+                <button type="button" id="btn-center-map" class="btn-tool">定位置中</button>
+                <button type="button" id="btn-toggle-map-mode" class="btn-tool">切換模擬圖層</button>
+              </div>
+            </div>
+
+            <div class="map-viewport-wrap">
+              <!-- Google Maps Embed (No API Key Required) -->
+              <iframe
+                id="google-map-frame"
+                class="google-map-frame"
+                title="Google 地圖即時位置"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                src="https://maps.google.com/maps?q=25.0268,121.5436&hl=zh-TW&z=16&output=embed">
+              </iframe>
+
+              <!-- Google Maps Style Simulated Overlay / Fallback Map -->
+              <div id="gmap-sim-view" class="gmap-sim-view hidden" aria-label="Google Maps 風格模擬定位">
+                <svg class="gmap-sim-svg" viewBox="0 0 800 460" preserveAspectRatio="xMidYMid slice">
+                  <rect width="800" height="460" fill="#F1F3F4" />
+                  <!-- Parks (Google Maps Green) -->
+                  <rect x="42" y="34" width="165" height="115" rx="14" fill="#CEEAD6" />
+                  <text x="124" y="96" text-anchor="middle" fill="#137333" font-size="12" font-weight="600">大安森林綠帶</text>
+                  <rect x="575" y="295" width="180" height="120" rx="14" fill="#CEEAD6" />
+                  <text x="665" y="358" text-anchor="middle" fill="#137333" font-size="12" font-weight="600">社區公園</text>
+
+                  <!-- Google Maps Style Roads (White + Yellow Arterials) -->
+                  <path d="M 0 185 L 800 185" stroke="#FCE8B2" stroke-width="20" />
+                  <path d="M 0 185 L 800 185" stroke="#FBBC04" stroke-width="1.5" opacity="0.5" />
+                  <path d="M 270 0 L 270 460" stroke="#FCE8B2" stroke-width="18" />
+                  <path d="M 0 330 L 800 330" stroke="#FFFFFF" stroke-width="14" />
+                  <path d="M 520 0 L 520 460" stroke="#FFFFFF" stroke-width="14" />
+
+                  <text x="135" y="189" fill="#5F6368" font-size="11" font-weight="600">和平東路二段</text>
+                  <text x="645" y="189" fill="#5F6368" font-size="11" font-weight="600">臥龍街</text>
+                  <text x="274" y="88" fill="#5F6368" font-size="11" font-weight="600" transform="rotate(90 274 88)">復興南路二段</text>
+
+                  <!-- POI Blocks -->
+                  <rect x="320" y="88" width="145" height="72" rx="10" fill="#E8F0FE" stroke="#AECBFA" />
+                  <text x="392" y="122" text-anchor="middle" fill="#1967D2" font-size="13" font-weight="700">大安國民小學</text>
+                  <text x="392" y="139" text-anchor="middle" fill="#4285F4" font-size="11">安全圍欄中心</text>
+
+                  <rect x="90" y="220" width="132" height="62" rx="10" fill="#FFFFFF" stroke="#DADCE0" />
+                  <text x="156" y="255" text-anchor="middle" fill="#3C4043" font-size="12" font-weight="600">捷運科技大樓站</text>
+
+                  <rect x="565" y="82" width="138" height="64" rx="10" fill="#FEF7E0" stroke="#FDE293" />
+                  <text x="634" y="118" text-anchor="middle" fill="#B06000" font-size="12" font-weight="600">溫馨安親班</text>
+
+                  <rect x="330" y="355" width="130" height="60" rx="10" fill="#FFFFFF" stroke="#DADCE0" />
+                  <text x="395" y="389" text-anchor="middle" fill="#3C4043" font-size="12" font-weight="600">小安的家</text>
+                </svg>
+
+                <div id="gmap-geofence-ring" class="gmap-geofence-ring"></div>
+
+                <div id="gmap-child-pin" class="gmap-child-pin" style="left: 49%; top: 28%;">
+                  <div class="gmap-pin-pulse"></div>
+                  <div class="gmap-pin-marker">
+                    <span>小安</span>
+                  </div>
+                </div>
+
+                <div class="gmap-sim-watermark">Google Maps 風格模擬定位圖層</div>
+              </div>
+
+              <!-- Floating Coordinate & Google Maps Link Bar -->
+              <div class="map-floating-info">
+                <div class="coord-text">
+                  <strong id="map-coord-display">25.0268° N, 121.5436° E</strong>
+                  <span id="map-zone-status" class="zone-pill">安全圍欄內</span>
+                </div>
+                <a id="gmap-external-link" class="gmap-open-link" href="https://www.google.com/maps?q=25.0268,121.5436" target="_blank" rel="noopener noreferrer">
+                  在 Google 地圖開啟 ↗
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Centered Prominent Emergency Button on Home -->
+          <div class="home-center-sos-wrap">
+            <button type="button" id="btn-home-center-sos" class="btn-center-sos-hero">
+              <span class="sos-hero-dot"></span>
+              <span>前往二段式緊急警報中心</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE 02: TWO-STAGE EMERGENCY ALERT ==================== -->
+        <section id="page-alert" class="page-view" aria-label="緊急警報">
+          <div id="alert-hero-card" class="card alert-hero-card normal">
+            <div class="alert-beacon-center">
+              <div id="alert-beacon" class="alert-beacon normal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path id="alert-beacon-inner" d="M9 12l2 2 4-4"/>
+                </svg>
+              </div>
+              <span id="alert-state-badge" class="alert-state-badge normal">系統正常監控中</span>
+            </div>
+
+            <div class="alert-hero-body-center">
+              <h2 id="alert-main-heading" class="alert-main-heading">目前無緊急警報</h2>
+              <p id="alert-main-desc" class="alert-main-desc">
+                系統採用「二段式警報機制」避免孩子誤觸造成恐慌：一段為誤觸預警確認，二段為正式緊急警報觸發。
+              </p>
+
+              <!-- Telemetry shown during Stage 1 or Stage 2 -->
+              <div id="alert-active-telemetry" class="alert-telemetry-grid hidden">
+                <div class="telemetry-box">
+                  <span class="telemetry-label">觸發時間</span>
+                  <strong id="alert-trigger-time" class="telemetry-value">--:--:--</strong>
+                </div>
+                <div class="telemetry-box">
+                  <span class="telemetry-label">警報狀態</span>
+                  <strong id="alert-duration-text" class="telemetry-value">持續中 (00:00)</strong>
+                </div>
+                <div class="telemetry-box">
+                  <span class="telemetry-label">目前位置</span>
+                  <strong id="alert-location-text" class="telemetry-value">大安國民小學</strong>
+                </div>
+                <div class="telemetry-box">
+                  <span class="telemetry-label">警報階段</span>
+                  <strong id="alert-reason-text" class="telemetry-value">--</strong>
+                </div>
+              </div>
+
+              <!-- Centered Two-Stage Action Buttons -->
+              <div class="alert-action-center">
+                <!-- Stage 1: Misclick Alert -->
+                <button type="button" id="btn-trigger-stage1" class="btn btn-warning-solid btn-lg">
+                  <span>一段誤觸警報（疑似誤觸）</span>
+                </button>
+
+                <!-- Stage 2: Formal Emergency Alert -->
+                <button type="button" id="btn-trigger-stage2" class="btn btn-danger-solid btn-lg">
+                  <span>二段式正式警報觸發</span>
+                </button>
+
+                <!-- Escalate Stage 1 -> Stage 2 -->
+                <button type="button" id="btn-escalate-stage2" class="btn btn-danger-solid btn-lg hidden">
+                  <span>升級為二段式正式警報</span>
+                </button>
+
+                <!-- Resolve Alert -->
+                <button type="button" id="btn-resolve-alert" class="btn btn-success-solid btn-lg hidden">
+                  <span>確認安全並解除警報</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick 110 & Alert Logs -->
+          <div class="alert-bottom-stack">
+            <div id="alert-110-shortcut" class="card alert-110-bar">
+              <div>
+                <strong>需要緊急協助？</strong>
+                <p class="card-subtitle">可立即查看 110 報案座標與兒童安全資訊卡</p>
+              </div>
+              <button type="button" class="btn btn-danger-soft" data-goto="contacts">前往 110 求助</button>
+            </div>
+
+            <div class="card">
+              <div class="card-header-between">
+                <h3 class="card-section-title">警報事件紀錄</h3>
+                <span id="alert-log-count" class="badge-soft-blue">1 筆</span>
+              </div>
+              <ul id="alert-history-list" class="alert-log-list"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE 03: LOCATION HISTORY ==================== -->
+        <section id="page-history" class="page-view" aria-label="定位紀錄">
+          <div class="card history-header-card">
+            <div class="history-header-top">
+              <div>
+                <h2 class="section-main-title">近期定位紀錄</h2>
+                <p class="card-subtitle">時間軸呈現孩子位置更新與警報狀態</p>
+              </div>
+              <button type="button" id="btn-add-sim-history" class="btn btn-secondary btn-sm">+ 模擬新增紀錄</button>
+            </div>
+
+            <div class="filter-chips" role="tablist">
+              <button type="button" class="filter-chip active" data-filter="all">全部</button>
+              <button type="button" class="filter-chip" data-filter="safe">安全區域</button>
+              <button type="button" class="filter-chip" data-filter="moving">移動中</button>
+              <button type="button" class="filter-chip" data-filter="alert">警報事件</button>
+            </div>
+          </div>
+
+          <div class="card timeline-card">
+            <div id="timeline-container" class="timeline-list"></div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE 04: DEVICE INFO (SAFETY PIN) ==================== -->
+        <section id="page-device" class="page-view" aria-label="別針裝置資訊">
+          <div class="device-stack">
+            <div class="card device-battery-card">
+              <div class="card-header-between">
+                <div>
+                  <h3 class="card-section-title">定位別針電量狀態</h3>
+                  <p class="card-subtitle">GuardKid Pin S2 輕量化安全定位別針</p>
+                </div>
+                <span id="device-battery-status-pill" class="status-pill safe">電量正常</span>
+              </div>
+
+              <div class="battery-visual-center">
+                <div class="battery-ring-wrap">
+                  <svg class="battery-ring-svg" viewBox="0 0 140 140">
+                    <circle class="ring-bg" cx="70" cy="70" r="58" />
+                    <circle id="device-battery-ring" class="ring-progress" cx="70" cy="70" r="58" stroke-dasharray="364.4" stroke-dashoffset="65" />
+                  </svg>
+                  <div class="battery-ring-center">
+                    <span id="device-battery-percent" class="battery-big-num">82%</span>
+                    <span id="device-battery-subtext" class="battery-ring-sub">正常供電</span>
+                  </div>
+                </div>
+
+                <div class="battery-sim-panel">
+                  <div class="sim-label-row">
+                    <span>模擬調整電量</span>
+                    <strong id="slider-battery-label">82%</strong>
+                  </div>
+                  <input id="battery-sim-slider" type="range" min="5" max="100" value="82" class="battery-slider" aria-label="模擬電量滑桿" />
+                  <div class="battery-preset-btns">
+                    <button type="button" class="btn-preset" data-bat="90">充足 90%</button>
+                    <button type="button" class="btn-preset" data-bat="45">一般 45%</button>
+                    <button type="button" class="btn-preset danger" data-bat="15">低電量 15%</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="device-low-bat-alert-box" class="device-alert-box hidden">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <div>
+                  <strong>低電量提示（低於 20%）</strong>
+                  <p>別針已自動降低 GPS 回傳頻率以延長待機，請為別針充電。</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header-between">
+                <div>
+                  <h3 class="card-section-title">裝置連線與基本資訊</h3>
+                  <p class="card-subtitle">無通話、無響鈴之純淨安全定位硬體</p>
+                </div>
+                <button type="button" id="btn-toggle-offline" class="btn btn-secondary btn-sm">模擬斷線／重連</button>
+              </div>
+
+              <div class="spec-list">
+                <div class="spec-row">
+                  <span class="spec-key">裝置名稱</span>
+                  <strong class="spec-val">GuardKid Pin S2（安全定位別針）</strong>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-key">配戴方式</span>
+                  <strong class="spec-val">磁吸安全鎖扣（固定於書包／衣領）</strong>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-key">連線狀態</span>
+                  <strong id="device-conn-spec" class="spec-val">4G LTE + GPS 正常連線</strong>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-key">防拆扣環偵測</span>
+                  <strong id="device-pin-lock" class="spec-val">已扣緊（無異常拆卸）</strong>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-key">機身重量 / 防水</span>
+                  <strong class="spec-val">18g · IP67 生活防水</strong>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-key">裝置序號</span>
+                  <strong class="spec-val mono">PIN-2026-88341</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE 05: 110 EMERGENCY & SAFETY CARD ==================== -->
+        <section id="page-contacts" class="page-view" aria-label="110緊急求助">
+          <div class="card emergency-110-card">
+            <div class="e110-badge">110 報案專線</div>
+            <h2>緊急失聯或危險狀況，請立即撥打 110</h2>
+            <p>本系統專注於定位追蹤與警方協尋，不提供一般通話功能。報案時可直接提供下方同步座標與安全卡資訊。</p>
+
+            <div class="e110-live-coord-box">
+              <span class="coord-label">目前同步定位座標</span>
+              <strong id="e110-coord-text">25.0268, 121.5436（台北市大安區臥龍街129號）</strong>
+              <button type="button" id="btn-copy-coord" class="btn-copy-inline">複製座標</button>
+            </div>
+
+            <div class="e110-center-btn-wrap">
+              <button type="button" id="btn-dial-110" class="btn btn-danger-solid btn-lg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span>模擬撥打 110 報案</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card safety-id-card">
+            <div class="card-header-between">
+              <div>
+                <h3 class="card-section-title">兒童安全資訊卡</h3>
+                <p class="card-subtitle">提供予 110 警方協尋之標準識別資料</p>
+              </div>
+              <button type="button" id="btn-copy-safety-card" class="btn btn-secondary btn-sm">複製資訊卡</button>
+            </div>
+
+            <div class="id-card-banner">
+              <div id="contacts-child-avatar" class="id-card-avatar"></div>
+              <div class="id-card-primary">
+                <h4>林小安 <span class="id-gender">男 · 8 歲</span></h4>
+                <p>台北市大安國民小學 二年甲班</p>
+                <span class="id-blood-pill">血型：O 型</span>
+              </div>
+            </div>
+
+            <div class="id-details-grid">
+              <div class="id-detail-item">
+                <span class="id-label">身高 / 體重</span>
+                <strong>128 cm / 26 kg</strong>
+              </div>
+              <div class="id-detail-item">
+                <span class="id-label">出生日期</span>
+                <strong>2018 / 05 / 14</strong>
+              </div>
+              <div class="id-detail-item full">
+                <span class="id-label">過敏與醫療備註</span>
+                <strong>對花生有輕微過敏反應，無重大慢性疾病。</strong>
+              </div>
+              <div class="id-detail-item full">
+                <span class="id-label">外觀與別針配戴位置</span>
+                <strong>短髮、亮黃色書包肩帶配戴深藍色 GuardKid Pin S2 定位別針。</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar (Center Raised Emergency Button) -->
+  <nav class="bottom-nav" aria-label="手機版底部導覽列">
+    <button type="button" class="bottom-nav-item active" data-page="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <span>定位</span>
+    </button>
+
+    <button type="button" class="bottom-nav-item" data-page="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>紀錄</span>
+    </button>
+
+    <!-- Center Prominent Emergency Button -->
+    <button type="button" class="bottom-nav-center-sos" data-page="alert" aria-label="緊急警報">
+      <span class="center-sos-circle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span id="bottom-alert-badge" class="bottom-badge hidden">!</span>
+      </span>
+      <span class="center-sos-label">警報</span>
+    </button>
+
+    <button type="button" class="bottom-nav-item" data-page="device">
+      <span class="bottom-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 9v3l2 2"/><path d="M12 2v3m0 14v3"/></svg>
+        <span id="bottom-battery-dot" class="bottom-badge warn hidden"></span>
+      </span>
+      <span>別針</span>
+    </button>
+
+    <button type="button" class="bottom-nav-item" data-page="contacts">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span>110</span>
+    </button>
+  </nav>
+
+  <!-- Interactive Modal (110 Simulated Dial / Notification Center) -->
+  <div id="app-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">系統視窗</h3>
+        <button type="button" id="modal-close-btn" class="modal-close-btn" aria-label="關閉視窗">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="./script.js"></script>
+</body>
+</html>
